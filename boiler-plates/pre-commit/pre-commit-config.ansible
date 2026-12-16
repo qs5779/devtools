@@ -1,7 +1,8 @@
 # See https://pre-commit.com for more information
 # See https://pre-commit.com/hooks.html for more hooks
-# boiler_plate: pre=commit/python-uv-config.yaml
+# boiler_plate: pre=commit/pre-commit-config.ansible
 # sync: true
+# version: 1
 ---
 exclude: ^(attic|archive)/.*|^base/server-setups/$|^scripts/scratch.sh$
 default_install_hook_types: ["pre-commit", "commit-msg"]
@@ -68,3 +69,4 @@ repos:
         pass_filenames: false
         always_run: true
 ...
+# vim: set ft=yml ts=2 sw=2 et:

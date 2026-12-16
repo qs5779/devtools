@@ -1,5 +1,7 @@
+#!/usr/bin/env just --justfile
 # boiler_plate: justfile/justfile.ansible
 # sync: true
+# version: 1
 PROJECT_NAME := `basename -s .git "$(git remote get-url origin)"`
 PROJECT_VERSION := `yq -r .version vars/version.yml`
 BUMP_VERSION := `grep ^current_version .bumpversion.cfg | awk '{print $NF}'`
@@ -104,7 +106,7 @@ subs-add-inventory:
     *)
       if [[ ! -d "inventory" ]]; then
         git submodule add git@gitea.metaorg.com:ansible/phoenix-inventory.git inventory
-      else 
+      else
         echo "inventory directory already exists"
       fi
     ;;
@@ -121,7 +123,7 @@ subs-add-globals:
     *)
       if [[ ! -d "inventory" ]]; then
         git submodule add git@gitea.metaorg.com:ansible/phoenix-globals.git globals
-      else 
+      else
         echo "globals directory already exists"
       fi
     ;;
@@ -155,4 +157,4 @@ update: update-collections update-roles
   @pre-commit-update-repo.sh
 
 candidate: test
-# vim:sta:et:sw=2:ts=2:ft=just
+# vim: set ft=just ts=2 sw=2 et:

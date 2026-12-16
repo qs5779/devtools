@@ -1,7 +1,8 @@
 # See https://pre-commit.com for more information
 # See https://pre-commit.com/hooks.html for more hooks
-# boiler_plate: pre-commit/uv-python-config.yaml
+# boiler_plate: pre-commit/python-config.uv
 # sync: true
+# version: 1
 ---
 exclude: '^attic/$|^docs/conf.py|^.(vscode|zed)/.*\.json'
 default_install_hook_types: ["pre-commit", "commit-msg"]
@@ -61,3 +62,5 @@ repos:
         entry: /usr/local/bin/encryption-check.sh
         files: ((^|/)vault|vault.y[a]{0,1}ml$|.vault$)
         language: script
+...
+# vim: set ft=yml ts=2 sw=2 et:

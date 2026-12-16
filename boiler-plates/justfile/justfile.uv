@@ -1,7 +1,7 @@
 #!/usr/bin/env just --justfile
-# vim: ft=just
-# boiler_plate: pre-commit/justfile-uv
+# boiler_plate: justfile/justfile.uv
 # sync: true
+# version: 1
 
 dir_path := "src"
 src_path := shell('test -d $1 && echo "src" || echo "."', dir_path)
@@ -141,3 +141,5 @@ clean-test: ## remove test and coverage artifacts
 	@rm -fr .pytest_cache
 	@rm -fr .mypy_cache
 	@rm -fr .cache
+
+# vim: set ft=just ts=2 sw=2 et:
