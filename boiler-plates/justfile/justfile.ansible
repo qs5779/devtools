@@ -1,0 +1,91 @@
+# boiler_plate: justfile/justfile.ansible
+# sync: true
+PROJECT_NAME := `basename -s .git "$(git remote get-url origin)"`
+BUMP_VERSION := `grep ^current_version .bumpversion.cfg | awk '{print $NF}'`
+PROJECT_VERSION := `yq -r .version vars/version.yml`
+
+vars:
+    @echo "PROJECT_NAME: {{PROJECT_NAME}}"
+    @echo "PROJECT_VERSION: {{PROJECT_VERSION}}"
+    @echo "BUMP_VERSION: {{BUMP_VERSION}}"
+
+version-sanity:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  error() { echo "$@" >&2 ; exit 1; }
+  if [[ "{{PROJECT_VERSION}}" != "{{BUMP_VERSION}}" ]]; then
+    error "Version mismatch {{PROJECT_VERSION}} != {{BUMP_VERSION}}"
+  else
+    echo "Versions are equal {{PROJECT_VERSION}}, {{BUMP_VERSION}}"
+  fi
+
+changelog-check:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  error() { echo "$@" >&2 ; exit 1; }
+  if echo "{{PROJECT_VERSION}}" | grep -q "dev"; then
+    error "Cannot pull request when dev version"
+  elif ! grep -qP "^## \[{{PROJECT_VERSION}}\] - \d\d\d\d-\d\d-\d\d$" CHANGELOG.md; then
+    error "No changelog entry for {{PROJECT_VERSION}}"
+  elif grep -q "Unreleased" CHANGELOG.md; then
+    error "Unreleased section in CHANGELOG.md"
+  else
+    echo "Changelog entry found for {{PROJECT_VERSION}}"
+  fi
+
+# [submodule "inventory"]
+#         path = inventory
+#         url = git@gitea-dev.metaorg.com:ansible/phoenix-inventory.git
+# [submodule "globals"]
+#         path = globals
+#         url = git@gitea-dev.metaorg.com:ansible/phoenix-globals.git
+subs-add-inventory:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  if [ ! -d "inventory" ]; then
+    git submodule add git@gitea-dev.metaorg.com:ansible/phoenix-inventory.git inventory
+  fi
+
+subs-add-globals:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  if [ ! -d "globals" ]; then
+    git submodule add git@gitea-dev.metaorg.com:ansible/phoenix-globals.git globals
+  fi
+
+subs-add: subs-add-inventory subs-add-globals
+
+subs-update:
+  @git submodule update --remote
+
+subs-init:
+  @git submodule update --init --recursive
+
+ci-update: subs-update
+
+update: ci-update
+  @pre-commit-update-repo.sh
+
+jinja-lint:
+  @echo "Running jinja lint ..."
+  @j2lint ./files ./templates
+
+ansible-lint:
+  @echo "Running ansible lint ..."
+  @ansible-lint
+
+alint: ansible-lint
+
+lint: jinja-lint ansible-lint
+
+check-vaults:
+  @echo "Checking vaults ..."
+  @find-vaults.sh
+
+citest: version-sanity lint
+
+test: check-vaults citest
+
+
+candidate: test
+# vim:sta:et:sw=2:ts=2:ft=just

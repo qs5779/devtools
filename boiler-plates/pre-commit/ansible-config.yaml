@@ -1,4 +1,5 @@
 # See https://pre-commit.com for more information
+# See https://pre-commit.com/hooks.html for more hooks
 # boiler_plate: pre=commit/python-uv-config.yaml
 # sync: true
 ---
@@ -49,8 +50,6 @@ repos:
     hooks:
       - id: 'shellcheck'
       # args: ["--enable require-variable-braces,deprecate-which"]
-
-
   - repo: https://github.com/commitizen-tools/commitizen
     rev: v4.20.1
     hooks:
