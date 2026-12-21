@@ -2,7 +2,7 @@
 # See https://pre-commit.com/hooks.html for more hooks
 # boiler_plate: pre=commit/pre-commit-config.ansible
 # sync: true
-# version: 1
+# version: 4
 ---
 exclude: ^(attic|archive)/.*|^base/server-setups/$|^scripts/scratch.sh$
 default_install_hook_types: ["pre-commit", "commit-msg"]
@@ -51,8 +51,9 @@ repos:
     hooks:
       - id: 'shellcheck'
       # args: ["--enable require-variable-braces,deprecate-which"]
+
   - repo: https://github.com/commitizen-tools/commitizen
-    rev: v4.20.1
+    rev: v4.20.5
     hooks:
       - id: commitizen
         stages: [commit-msg]

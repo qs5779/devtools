@@ -1,7 +1,7 @@
 #!/usr/bin/env just --justfile
 # boiler_plate: justfile/justfile.ansible
 # sync: true
-# version: 1
+# version: 9
 PROJECT_NAME := `basename -s .git "$(git remote get-url origin)"`
 PROJECT_VERSION := `yq -r .version vars/version.yml`
 BUMP_VERSION := `grep ^current_version .bumpversion.cfg | awk '{print $NF}'`
@@ -48,11 +48,17 @@ ruff: black
 mypy: ruff
   #!/usr/bin/env bash
   set -euo pipefail
+  CI="${CI:-false}"
   if [[ "$CI" == "true" ]] ; then
     echo "Skipping mypy when CI is true"
   else
-    echo "Running mypy ..."
-    mypy {{ PYTHON_FILES }}
+    if [[ -f .pycheck.yaml ]] ; then
+       echo "Running python-lint ..."
+      pythoncheck-scripts.sh
+    else
+      echo "Running mypy ..."
+      mypy {{ PYTHON_FILES }}
+    fi
   fi
 
 flake8:
@@ -66,8 +72,14 @@ jinja-lint:
   @j2lint files templates
 
 ansible-lint:
-  @echo "Running ansible lint ..."
-  @ansible-lint
+  #!/usr/bin/env bash
+  set -euo pipefail
+  echo "Running ansible lint ..."
+  [[ {{ PROJECT_NAME }} == *globals* ]] && [[ ! -L globals ]] && ln -s . globals # avoid ansible-lint load error for globals
+  ansible-lint
+  rc=$?
+  [[ {{ PROJECT_NAME }} == *globals* ]] && [[ -L globals ]] && rm -f globals
+  exit "$rc"
 
 alint: ansible-lint
 
@@ -88,13 +100,16 @@ shellcheck:
     shellcheck-scripts.sh
   fi
 
+bp-check:
+  @bp-check.sh -q
+
 nitpick:
   @echo "Nitpick says ..."
   @nitpick -p . check
 
 citest: version-sanity ci-update lint
 
-test: nitpick check-vaults citest
+test: bp-check nitpick check-vaults citest
 
 subs-add-inventory:
   #!/usr/bin/env bash
@@ -142,13 +157,15 @@ ci-update: update-collections update-roles
 update-collections:
   #!/usr/bin/env bash
   set -euo pipefail
+  [[ -d .ansible/collections ]] && rm -rf ./ansible/collections
   if [[ -f collections/requirements.yml ]]; then
-    ansible-galaxy collection install -r collections/requirements.yml --force
+    ansible-galaxy collection install -r collections/requirements.yml --upgrade
   fi
 
 update-roles:
   #!/usr/bin/env bash
   set -euo pipefail
+  [[ -d .ansible/roles ]] && rm -rf ./ansible/roles
   if [[ -f roles/requirements.yml ]]; then
     ansible-galaxy role install -r roles/requirements.yml --force
   fi
