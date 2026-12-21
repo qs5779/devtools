@@ -17,9 +17,9 @@ inline-quotes = "double"
 # darglint:
 docstring-style = "numpy"
 
-["setup.cfg".mypy]
-strict = "false"
-ignore_missing_imports = "true"
+["pyproject.toml".tool.mypy]
+strict = false
+ignore_missing_imports = true
 
 [nitpick.files."setup.cfg"]
 comma_separated_values = ["flake8.ignore"]
