@@ -1,0 +1,160 @@
+#!/usr/bin/env just --justfile
+# boiler_plate: justfile/justfile.ansible
+# sync: true
+# version: 1
+PROJECT_NAME := `basename -s .git "$(git remote get-url origin)"`
+PROJECT_VERSION := `yq -r .version vars/version.yml`
+BUMP_VERSION := `grep ^current_version .bumpversion.cfg | awk '{print $NF}'`
+PYTHON_FILES := "**/*.py"
+
+vars:
+    @echo "PROJECT_NAME: {{PROJECT_NAME}}"
+    @echo "PROJECT_VERSION: {{PROJECT_VERSION}}"
+    @echo "BUMP_VERSION: {{BUMP_VERSION}}"
+    @echo "PYTHON_FILES: {{PYTHON_FILES}}"
+
+version-sanity:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  error() { echo "$@" >&2 ; exit 1; }
+  if [[ "{{PROJECT_VERSION}}" != "{{BUMP_VERSION}}" ]]; then
+    error "Version mismatch {{PROJECT_VERSION}} != {{BUMP_VERSION}}"
+  else
+    echo "Versions are equal {{PROJECT_VERSION}}, {{BUMP_VERSION}}"
+  fi
+
+changelog-check:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  error() { echo "$@" >&2 ; exit 1; }
+  if echo "{{PROJECT_VERSION}}" | grep -q "dev"; then
+    error "Cannot pull request when dev version"
+  elif ! grep -qP "^## \[{{PROJECT_VERSION}}\] - \d\d\d\d-\d\d-\d\d$" CHANGELOG.md; then
+    error "No changelog entry for {{PROJECT_VERSION}}"
+  elif grep -q "Unreleased" CHANGELOG.md; then
+    error "Unreleased section in CHANGELOG.md"
+  else
+    echo "Changelog entry found for {{PROJECT_VERSION}}"
+  fi
+
+black:
+  @echo "Formatting python code ..."
+  @black {{PYTHON_FILES}}
+
+ruff: black
+  @echo "Running ruff check --fix ..."
+  @ruff check --fix --force-exclude {{ PYTHON_FILES }}
+
+mypy: ruff
+  #!/usr/bin/env bash
+  set -euo pipefail
+  if [[ "$CI" == "true" ]] ; then
+    echo "Skipping mypy when CI is true"
+  else
+    echo "Running mypy ..."
+    mypy {{ PYTHON_FILES }}
+  fi
+
+flake8:
+  @echo "Running flake8 lint ..."
+  @flake8 {{ PYTHON_FILES }}
+
+python-lint: mypy flake8
+
+jinja-lint:
+  @echo "Running jinja lint ..."
+  @j2lint files templates
+
+ansible-lint:
+  @echo "Running ansible lint ..."
+  @ansible-lint
+
+alint: ansible-lint
+
+lint: python-lint jinja-lint shellcheck ansible-lint
+
+check-vaults:
+  @echo "Checking vaults ..."
+  @find-vaults.sh
+
+shellcheck:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  CI="${CI:-false}"
+  if [[ "$CI" == "true" ]] ; then
+    echo "Skipping shellcheck-scripts when CI is true"
+  else
+    echo "Running shellcheck ..."
+    shellcheck-scripts.sh
+  fi
+
+nitpick:
+  @echo "Nitpick says ..."
+  @nitpick -p . check
+
+citest: version-sanity ci-update lint
+
+test: nitpick check-vaults citest
+
+subs-add-inventory:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  case "{{PROJECT_NAME}}" in
+    inventory-phoenix|globals-phoenix|phoenix-globals|phoenix-inventory)
+      echo "inventory submodule not use in project: {{PROJECT_NAME}}"
+    ;;
+    *)
+      if [[ ! -d "inventory" ]]; then
+        git submodule add git@gitea.metaorg.com:ansible/phoenix-inventory.git inventory
+      else
+        echo "inventory directory already exists"
+      fi
+    ;;
+  esac
+
+
+subs-add-globals:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  case "{{PROJECT_NAME}}" in
+    inventory-phoenix|globals-phoenix|phoenix-globals|phoenix-inventory)
+      echo "globals submodule not used in project: {{PROJECT_NAME}}"
+    ;;
+    *)
+      if [[ ! -d "inventory" ]]; then
+        git submodule add git@gitea.metaorg.com:ansible/phoenix-globals.git globals
+      else
+        echo "globals directory already exists"
+      fi
+    ;;
+  esac
+
+subs-add: subs-add-inventory subs-add-globals
+
+subs-update:
+  @git submodule update --remote
+
+subs-init:
+  @git submodule update --init --recursive
+
+ci-update: update-collections update-roles
+
+update-collections:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  if [[ -f collections/requirements.yml ]]; then
+    ansible-galaxy collection install -r collections/requirements.yml --force
+  fi
+
+update-roles:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  if [[ -f roles/requirements.yml ]]; then
+    ansible-galaxy role install -r roles/requirements.yml --force
+  fi
+
+update: update-collections update-roles
+  @pre-commit-update-repo.sh
+
+candidate: test
+# vim: set ft=just ts=2 sw=2 et:

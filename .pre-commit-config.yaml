@@ -31,13 +31,13 @@ repos:
       # args: ["--enable require-variable-braces,deprecate-which"]
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.16.0  # Specify the Ruff version
+    rev: v0.17.8  # Specify the Ruff version
     hooks:
       - id: ruff-check  # Linter hook
       - id: ruff-format  # Formatter hook
 
   - repo: https://github.com/PyCQA/flake8
-    rev: 7.3.0
+    rev: 7.5.0
     hooks:
       - id: flake8
         args: [
@@ -47,7 +47,7 @@ repos:
         additional_dependencies: [wemake-python-styleguide >= 1.6.1]
 
   - repo: https://github.com/commitizen-tools/commitizen
-    rev: v4.16.5
+    rev: v4.20.6
     hooks:
       - id: commitizen
         stages: [commit-msg]
