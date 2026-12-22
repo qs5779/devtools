@@ -1,0 +1,23 @@
+[tool.black]
+line-length = 88
+target-version = ["py312"]
+# include = '\\.pyi?$'
+force-exclude = '''
+/(
+    attic/
+    | profiling/
+)
+'''
+[tool.ruff]
+exclude = [
+    "attic"
+]
+
+[tool.ruff.lint]
+external = [
+  "WPS",  # wemake-python-styleguide
+  "C"
+]
+
+[tool.nitpick]
+style = "github://qs5779/devtools/nitpick/nitpick-ruff-style.toml"
