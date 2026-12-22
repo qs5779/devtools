@@ -1,7 +1,7 @@
 #!/usr/bin/env just --justfile
 # boiler_plate: justfile/justfile.ansible
 # sync: true
-# version: 9
+# version: 10
 PROJECT_NAME := `basename -s .git "$(git remote get-url origin)"`
 PROJECT_VERSION := `yq -r .version vars/version.yml`
 BUMP_VERSION := `grep ^current_version .bumpversion.cfg | awk '{print $NF}'`
@@ -107,7 +107,7 @@ nitpick:
   @echo "Nitpick says ..."
   @nitpick -p . check
 
-citest: version-sanity ci-update lint
+citest: ci-prepare version-sanity ci-update lint
 
 test: bp-check nitpick check-vaults citest
 
@@ -153,6 +153,11 @@ subs-init:
   @git submodule update --init --recursive
 
 ci-update: update-collections update-roles
+
+ci-prepare:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  [[ -d /var/log/ansible ]] || ln -s /var/tmp /var/log/ansible
 
 update-collections:
   #!/usr/bin/env bash
