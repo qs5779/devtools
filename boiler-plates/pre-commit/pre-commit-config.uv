@@ -2,7 +2,7 @@
 # See https://pre-commit.com/hooks.html for more hooks
 # boiler_plate: pre-commit/python-config.uv
 # sync: true
-# version: 1
+# version: 2
 ---
 exclude: '^attic/$|^docs/conf.py|^.(vscode|zed)/.*\.json'
 default_install_hook_types: ["pre-commit", "commit-msg"]
@@ -35,7 +35,7 @@ repos:
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
     # Ruff version.
-    rev: v0.17.7
+    rev: v0.17.8
     hooks:
       # Run the linter.
       - id: ruff-check
@@ -49,7 +49,7 @@ repos:
         additional_dependencies: [wemake-python-styleguide >= 1.9.0]
 
   - repo: https://github.com/commitizen-tools/commitizen
-    rev: v4.20.1
+    rev: v4.21.1
     hooks:
       - id: commitizen
         stages: [commit-msg]
